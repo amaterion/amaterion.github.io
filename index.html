@@ -5,9 +5,10 @@
 <title>Amaterion</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%23244C78%22/%3E%3Cpath d=%22M16 6v8M9 14h14M9 14v6M23 14v6M16 14v12%22 stroke=%22%23fff%22 stroke-width=%222.4%22 fill=%22none%22/%3E%3C/svg%3E">
 <meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
-<meta name="description" content="神武天皇から今上天皇までの系図（と貴族の家系）を、年代を縦軸にして1枚の図に描く系図ビューア">
+<meta name="description" content="歴史上の人物を、親子と夫婦の線でひとつにつなぎ、年代を縦軸にして1枚の図に描く系図ビューア">
 <link rel="canonical" href="https://amaterion.github.io/">
-<meta property="og:type" content="website"><meta property="og:title" content="Amaterion"><meta property="og:description" content="神武天皇から今上天皇までの系図を、年代を縦軸にして1枚の図に描く系図ビューア"><meta property="og:url" content="https://amaterion.github.io/"><meta property="og:image" content="https://amaterion.github.io/ogp.png">
+<meta property="og:type" content="website"><meta property="og:title" content="Amaterion"><meta property="og:description" content="歴史上の人物を、親子と夫婦の線でひとつにつなぎ、年代を縦軸にして1枚の図に描く系図ビューア"><meta property="og:url" content="https://amaterion.github.io/"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://amaterion.github.io/ogp.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700&family=Cinzel:wght@600&family=Zen+Old+Mincho:wght@700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap">
@@ -431,7 +432,7 @@ body.touring #tourCap{bottom:52px}
       <div class="gpage">
         <h2 id="gTitle">Amaterion へようこそ</h2>
         <p>天皇家を中心に、古代の氏族、藤原氏、源氏と平氏、戦国の大名家などを、親子と夫婦の線でひとつにつないだ歴史の系図です。いま<b id="gCount">数千</b>人が載っています。</p>
-        <p>上から下へ時代が進みます。人物も線も、ひとつずつ出典を記録しています。</p>
+        <p>上から下へ時代が進みます。人物を押すと、その人の出典が見られます。まだ作っている途中の試作で、出典の確かめや親子・夫婦の線ごとの出典づけは進めているところです。</p>
       </div>
       <div class="gpage" hidden>
         <h2>線の見方</h2>
@@ -555,6 +556,18 @@ function mLoad(pe){
   return MC[b];
 }
 var P=D.P,CH=D.C,LX=D.X,LN=D.L,R=D.R;
+/* 続柄を数えるための親族の表（RK）。「母不明」の札は母として数えず、札から下りる子を父の子として直接つなぐ。
+   図の線・人物の説明欄は R（札を通る本来の形）を使う */
+var RK=R.map(function(r){return [r[0].slice(),r[1].slice(),r[2].slice(),r[3],r[4]];});
+(function(){
+  for(var v=0;v<R.length;v++){
+    var pl=R[v][4];if(!pl||!pl.length||!P[pl[0]]||P[pl[0]][4]!==3) continue;
+    var fs=R[v][1],ks=R[v][2];
+    ks.forEach(function(c){var a=RK[c][0],i=a.indexOf(v);if(i>=0)a.splice(i,1);fs.forEach(function(f){if(a.indexOf(f)<0)a.push(f);});});
+    fs.forEach(function(f){var s=RK[f][1],i=s.indexOf(v);if(i>=0)s.splice(i,1);ks.forEach(function(c){if(RK[f][2].indexOf(c)<0)RK[f][2].push(c);});});
+    RK[v]=[[],[],[],R[v][3],R[v][4]];
+  }
+})();
 var ZCOL=[['#e9eef7','#dfe8f6','#6b86b8'],['#f6ebe7','#f3e1da','#b9806a'],['#e8f3e8','#dcefdc','#6aa26a'],['#f5f1dc','#efe9c8','#b3a24e'],['#efe7f5','#e6dbf0','#8b6bb0'],['#e4f2f2','#d6ebeb','#4f9d9d']];
 var BGR=D.BG||{};var GHS=D.GS||[];var HASG={};GHS.forEach(function(g){HASG[g[5]]=1;});var FRS=D.F||[];var PUS=D.PU||{};
 /* P: [x0,y0,x1,y1,kind,name,num,note,person,twin]  C: [text,cx,cy,size,color,weight,pill]
@@ -1529,7 +1542,7 @@ function anc(x,md){
   var m=new Map();m.set(x,{d:0,c:-1});var q=[x];
   for(var qi=0;qi<q.length;qi++){
     var u=q[qi],du=m.get(u).d;
-    R[u][0].forEach(function(p){if(md&&G[p]!==0) return;if(!m.has(p)){m.set(p,{d:du+1,c:u});q.push(p);}});
+    RK[u][0].forEach(function(p){if(md&&G[p]!==0) return;if(!m.has(p)){m.set(p,{d:du+1,c:u});q.push(p);}});
   }
   ANC[md][x]=m;return m;
 }
@@ -1540,7 +1553,7 @@ function ancS(x,md){
   var m=new Map();m.set(x,{d:0,c:-1});var q=[x];
   for(var qi=0;qi<q.length;qi++){
     var u=q[qi],du=m.get(u).d;if(du>=5) continue;
-    R[u][0].forEach(function(p){if(md&&G[p]!==0) return;if(!m.has(p)){m.set(p,{d:du+1,c:u});q.push(p);}});
+    RK[u][0].forEach(function(p){if(md&&G[p]!==0) return;if(!m.has(p)){m.set(p,{d:du+1,c:u});q.push(p);}});
   }
   ANS[md][x]=m;return m;
 }
@@ -1550,7 +1563,7 @@ function down(x){
   var m=new Map();m.set(x,0);var q=[x];
   for(var qi=0;qi<q.length;qi++){
     var u=q[qi],du=m.get(u);
-    R[u][2].forEach(function(c){if(!m.has(c)){m.set(c,du+1);q.push(c);}});
+    RK[u][2].forEach(function(c){if(!m.has(c)){m.set(c,du+1);q.push(c);}});
   }
   DWN[x]=m;return m;
 }
@@ -1558,7 +1571,7 @@ function down(x){
 var BW=(NP+31)>>5,BS=new Uint32Array(NP*BW),BST=new Uint8Array(NP);
 function bsBuild(y){
   if(BST[y]) return;BST[y]=1;
-  R[y][0].forEach(function(p){
+  RK[y][0].forEach(function(p){
     bsBuild(p);
     for(var k=0;k<BW;k++) BS[y*BW+k]|=BS[p*BW+k];
     BS[y*BW+(p>>5)]|=(1<<(p&31));
@@ -1588,7 +1601,7 @@ function femChain(a,d){            /* 祖先 a から子孫 d まで、母の線
     if(u===a) return {m:0,s:0,n:-1};
     if(memo.has(u)) return memo.get(u);
     var best=null;
-    R[u][0].forEach(function(p){
+    RK[u][0].forEach(function(p){
       if(p!==a&&!isAnc(a,p)) return;
       var r=go(p);if(!r) return;
       var m=r.m+(G[p]===1?1:0),sx=r.s+1;
@@ -1631,7 +1644,7 @@ function pathUp(x,a,md){            /* x から祖先 a まで [x,…,a] */
 function ageRank(a,b,par){        /* a が b より年上か（同じ親 par の子） */
   var ya=(P[a][10]===1||P[a][10]===3||P[a][10]===5||P[a][10]===6)?P[a][9]:null,yb=(P[b][10]===1||P[b][10]===3||P[b][10]===5||P[b][10]===6)?P[b][9]:null;
   if(ya!==null&&yb!==null&&ya!==yb) return ya<yb;
-  var kids=R[par][2];return kids.indexOf(a)<kids.indexOf(b);
+  var kids=RK[par][2];return kids.indexOf(a)<kids.indexOf(b);
 }
 function olderThan(x,y){
   var l=lca(x,y);if(!l||l.u===0||l.d===0) return false;
@@ -1685,10 +1698,10 @@ function bloodTerm(A,B,l){
 /* B から見て A の語（1語）。見つからなければ null。{t:語, w:経路の長さ, via:経由の人物 or -1} */
 function simple(A,B){
   if(A===B) return null;
-  if(R[A][1].indexOf(B)>=0) return {t:'配偶者',w:1,via:-1};
+  if(RK[A][1].indexOf(B)>=0) return {t:'配偶者',w:1,via:-1};
   var l=lca(A,B),t=l?bloodTerm(A,B,l):null;
   if(t) return {t:t,w:l.s+(l.md?0:2),via:-1};
-  var sp=R[B][1];
+  var sp=RK[B][1];
   for(var i=0;i<sp.length;i++){
     var S=sp[i],ls=lca(A,S);if(!ls||S===A) continue;
     if(ls.u===0&&ls.d===1) return {t:G[B]===1?'嫁':'婿',w:2.5,via:S};
@@ -1701,7 +1714,7 @@ function simple(A,B){
   return null;
 }
 function hopRoute(A,B,via){
-  if(R[A][1].indexOf(B)>=0) return [A,B];
+  if(RK[A][1].indexOf(B)>=0) return [A,B];
   var s=via>=0?via:B,l=lca(A,s);
   if(l&&l.ch){var cc=l.ch.slice();return l.u===0?cc.reverse():cc;}
   var up=pathUp(A,l.a,l.md),dn=pathUp(s,l.a,l.md).reverse();   /* A..a / a..s */
@@ -1722,17 +1735,17 @@ function candOf(x){          /* x から見て語が成り立ち得る人 */
     set.add(p);
     if(v.d<=5) down(p).forEach(function(d,q){if(d<=5) set.add(q);});
   });
-  Array.from(set).forEach(function(p){R[p][1].forEach(function(sp){set.add(sp);});});
+  Array.from(set).forEach(function(p){RK[p][1].forEach(function(sp){set.add(sp);});});
   set.delete(x);
   return CAND[x]=Array.from(set).sort(function(m,n){return m-n;});
 }
 function candIn(y){          /* y に対して語が成り立ち得る人（向きを逆にした候補） */
   if(CIN[y]) return CIN[y];
   var set=new Set(candOf(y));
-  R[y][1].forEach(function(S){
+  RK[y][1].forEach(function(S){
     set.add(S);
-    R[S][0].forEach(function(p){set.add(p);R[p][2].forEach(function(c){set.add(c);});});
-    R[S][2].forEach(function(c){set.add(c);});
+    RK[S][0].forEach(function(p){set.add(p);RK[p][2].forEach(function(c){set.add(c);});});
+    RK[S][2].forEach(function(c){set.add(c);});
   });
   set.delete(y);
   return CIN[y]=Array.from(set).sort(function(m,n){return m-n;});
@@ -1796,6 +1809,17 @@ function relate(A,B){
   while(x!==B){var q2=Bk.get(x);hops.push({from:x,to:q2.next,t:q2.t,via:q2.via});x=q2.next;}
   var route=[A];
   hops.forEach(function(h){var r=hopRoute(h.from,h.to,h.via);for(var i=1;i<r.length;i++) route.push(r[i]);});
+  /* 父と子が札を通してつながっているときは、図の線をたどれるよう札を経路に戻す */
+  for(var ri=1;ri<route.length;ri++){
+    var a=route[ri-1],b=route[ri];
+    if(R[a][1].indexOf(b)>=0||R[a][0].indexOf(b)>=0||R[b][0].indexOf(a)>=0) continue;
+    var fv=-1;R[a][0].forEach(function(x){if(R[x][1].indexOf(b)>=0)fv=x;});
+    if(fv<0) R[b][0].forEach(function(x){if(R[x][1].indexOf(a)>=0)fv=x;});
+    if(fv>=0){route.splice(ri,0,fv);ri++;continue;}
+    /* 配偶者の子（婿の子など）：配偶者と、その札を挟む */
+    R[a][1].forEach(function(sp){if(fv>=0)return;R[b][0].forEach(function(x){if(fv<0&&R[x][1].indexOf(sp)>=0){fv=x;route.splice(ri,0,sp,x);}});});
+    if(fv>=0) ri+=2;
+  }
   return {hops:hops,route:route};
 }
 /* 経路から、赤く示す枠と線を集める */
