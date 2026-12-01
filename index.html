@@ -299,6 +299,46 @@ body.touring #tourCap{bottom:52px}
 #rOut details.path summary{cursor:pointer}
 #rOut .pn{font:inherit;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--line);padding:.1rem .15rem;margin:0;cursor:pointer;border-radius:2px}
 #rOut .pn:hover,#rOut .pn:focus-visible{color:var(--red);border-bottom-color:var(--red)}
+
+/* 初めての人への案内（型 第6章） */
+.hrow{display:flex;align-items:center;gap:.5rem}
+.qbtn{pointer-events:auto;flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--paper);color:var(--ink2);font:700 .95rem var(--f-ui);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;box-shadow:0 2px 8px var(--shadow)}
+.qbtn:hover,.qbtn:focus-visible{color:var(--ink);border-color:var(--ink2)}
+#guide{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:16px;background:color-mix(in srgb,var(--bg) 55%,transparent);backdrop-filter:blur(2px)}
+#guide .gcard{position:relative;width:min(26rem,100%);max-height:calc(100% - 32px);overflow:auto;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 16px 40px var(--shadow);padding:1.1rem 1.2rem 1rem}
+#guide .gstep{font:500 .72rem var(--f-ui);letter-spacing:.12em;color:var(--ink2);margin:0 0 .3rem}
+#guide h2{margin:0 0 .6rem;font-family:var(--f-disp);font-size:1.15rem;letter-spacing:.06em;line-height:1.4}
+#guide p{margin:0 0 .6rem;font-size:.86rem;line-height:1.7}
+#guide ul{list-style:none;margin:.2rem 0 .6rem;padding:0;display:grid;gap:.5rem}
+#guide li{display:grid;grid-template-columns:2.4rem 1fr;gap:.6rem;align-items:center;font-size:.84rem;line-height:1.55}
+#guide li svg{display:block}
+#guide .gtry{display:grid;gap:.45rem;margin:.3rem 0 .7rem}
+#guide .gtry .btn{width:100%;text-align:left}
+#guide .gnav{display:flex;align-items:center;gap:.5rem;margin-top:.4rem}
+#guide .gdots{display:flex;gap:6px;flex:1}
+#guide .gdots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+#guide .gdots i.on{background:var(--ink)}
+#guide .gskip{background:none;border:0;color:var(--ink2);font:500 .8rem var(--f-ui);cursor:pointer;padding:.4rem;min-height:40px}
+#guide .xbtn{margin:-.5rem -.5rem 0 .5rem}
+#gSpotWrap{position:fixed;inset:0;z-index:90}
+#gDim{position:fixed;inset:0;width:100%;height:100%;display:block}
+#gSpot{position:fixed;border-radius:8px;outline:2px solid var(--gold);outline-offset:2px;transition:left .3s,top .3s,width .3s,height .3s;animation:gGlow 1.6s ease-in-out infinite;pointer-events:none}
+@keyframes gGlow{0%,100%{outline-color:var(--gold);outline-offset:2px}50%{outline-color:#fff3c0;outline-offset:6px}}
+@media (prefers-reduced-motion:reduce){#gSpot{animation:none;transition:none}}
+#gTip{position:fixed;width:min(20rem,calc(100% - 24px));background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 14px 36px rgba(0,0,0,.35);padding:.9rem 1rem .8rem}
+#gTip h2{margin:0 0 .4rem;font-family:var(--f-disp);font-size:1.05rem;letter-spacing:.05em}
+#gTip p{margin:0 0 .5rem;font-size:.86rem;line-height:1.65}
+#gTip .gstep{font:500 .72rem var(--f-ui);letter-spacing:.12em;color:var(--ink2);margin:0 0 .2rem}
+#gTip .gnav{display:flex;align-items:center;gap:.5rem;margin-top:.3rem}
+#gTip .gdots{display:flex;gap:6px;flex:1}#gTip .gdots i{width:7px;height:7px;border-radius:50%;background:var(--line)}#gTip .gdots i.on{background:var(--ink)}
+#gTip .gnav .btn,#gTip .gskip{white-space:nowrap}
+#gTip .gnav .btn{padding:.45rem .7rem}
+@media (max-width:400px){#gTip .gdots{display:none}#gTip .gnav{justify-content:flex-end}}
+#gTip .gskip{background:none;border:0;color:var(--ink2);font:500 .8rem var(--f-ui);cursor:pointer;padding:.4rem;min-height:40px}
+#gArrow{position:absolute;width:0;height:0;border:11px solid transparent}
+#gArrow.up{top:-22px;border-bottom-color:var(--paper)}
+#gArrow.down{bottom:-22px;border-top-color:var(--paper)}
+@media (max-width:640px){#guide{align-items:flex-end;padding:8px}#guide .gcard{width:100%;padding:1rem 1rem .9rem}}
 </style>
 </head>
 <body>
@@ -307,7 +347,7 @@ body.touring #tourCap{bottom:52px}
   <canvas id="cv" tabindex="0" aria-label="神武天皇から第126代・今上天皇までの系図。ドラッグで移動、プラスとマイナスのキーで拡大縮小、矢印キーで移動"></canvas>
 
   <header class="head">
-    <h1>Amaterion</h1>
+    <div class="hrow"><h1>Amaterion</h1><button class="qbtn" id="helpBtn" type="button" aria-label="使い方を見る" aria-haspopup="dialog" aria-controls="guide">？</button></div>
     <div class="search">
       <input id="q" type="search" placeholder="名前で探す（例: 応神、12）" autocomplete="off" aria-label="人物を名前で探す" aria-controls="res">
       <ul id="res" hidden></ul>
@@ -383,6 +423,61 @@ body.touring #tourCap{bottom:52px}
     <p class="wl" id="pWiki"></p>
     </aside>
 
+
+  <div id="guide" hidden role="dialog" aria-modal="true" aria-labelledby="gTitle">
+    <div class="gcard">
+      <button class="xbtn" id="gClose" type="button" aria-label="案内を閉じる">×</button>
+      <p class="gstep" id="gStep"></p>
+      <div class="gpage">
+        <h2 id="gTitle">Amaterion へようこそ</h2>
+        <p>天皇家を中心に、古代の氏族、藤原氏、源氏と平氏、戦国の大名家などを、親子と夫婦の線でひとつにつないだ歴史の系図です。いま<b id="gCount">数千</b>人が載っています。</p>
+        <p>上から下へ時代が進みます。人物も線も、ひとつずつ出典を記録しています。</p>
+      </div>
+      <div class="gpage" hidden>
+        <h2>線の見方</h2>
+        <ul>
+          <li><svg width="36" height="16" viewBox="0 0 36 16" aria-hidden="true"><path d="M0 6H36M0 10H36" stroke="var(--marr)" stroke-width="1.6"/></svg><span>金茶色の二重線は<b>夫婦</b>です。</span></li>
+          <li><svg width="36" height="16" viewBox="0 0 36 16" aria-hidden="true"><path d="M18 0V16" stroke="currentColor" stroke-width="1.6"/></svg><span>縦の線は<b>親子</b>です。ふつうは母から子へ下ります。</span></li>
+          <li><svg width="36" height="16" viewBox="0 0 36 16" aria-hidden="true"><path d="M0 8H36" stroke="var(--alt)" stroke-width="2" stroke-dasharray="6 4"/></svg><span>紫の点線は<b>説が分かれる親子</b>や養子です。</span></li>
+          <li><svg width="36" height="16" viewBox="0 0 36 16" aria-hidden="true"><path d="M0 8H36" stroke="currentColor" stroke-width="1" opacity=".45"/></svg><span>細く薄い線は、嫁いだ人と<b>実家</b>をつなぎます。</span></li>
+          <li><svg width="36" height="18" viewBox="0 0 36 18" aria-hidden="true"><rect x="3" y="2" width="30" height="14" rx="2" fill="none" stroke="var(--red)" stroke-width="2.4"/></svg><span>赤い太枠は<b>天皇</b>、緑の太枠は皇后です。</span></li>
+        </ul>
+        <p>くわしくは、下の「表示」の中の「凡例」にあります。</p>
+      </div>
+      <div class="gpage" hidden>
+        <h2>動かし方</h2>
+        <ul>
+          <li><svg width="36" height="20" viewBox="0 0 36 20" aria-hidden="true"><path d="M4 10H32M8 6L4 10L8 14M28 6L32 10L28 14" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span>ドラッグ（指でなぞる）で<b>移動</b>します。</span></li>
+          <li><svg width="36" height="20" viewBox="0 0 36 20" aria-hidden="true"><circle cx="15" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M19.5 13.5L25 19M12 9H18M15 6V12" stroke="currentColor" stroke-width="1.6"/></svg><span>ホイール・二本指・下の「＋」「−」で<b>拡大と縮小</b>をします。</span></li>
+          <li><svg width="36" height="20" viewBox="0 0 36 20" aria-hidden="true"><rect x="4" y="3" width="28" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 10H26" stroke="currentColor" stroke-width="1.6"/></svg><span>人物の枠を押すと、その人の<b>説明と出典</b>が出ます。</span></li>
+          <li><svg width="36" height="20" viewBox="0 0 36 20" aria-hidden="true"><path d="M6 10H30M22 4L30 10L22 16" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span>下の「◀ 前」「次 ▶」で、<b>天皇を順に</b>たどれます。</span></li>
+        </ul>
+      </div>
+      <div class="gnav">
+        <div class="gdots" aria-hidden="true"></div>
+        <button class="gskip" id="gSkip" type="button">閉じる</button>
+        <button class="btn" id="gPrev" type="button">前へ</button>
+        <button class="btn primary" id="gNext" type="button">次へ</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="gSpotWrap" hidden role="dialog" aria-modal="true" aria-labelledby="gTipT">
+    <svg id="gDim" aria-hidden="true"><path id="gDimP" fill="rgba(10,14,20,.62)" fill-rule="evenodd" d=""/></svg>
+    <div id="gSpot" aria-hidden="true"></div>
+    <div id="gTip">
+      <div id="gArrow" aria-hidden="true"></div>
+      <p class="gstep" id="gTipStep"></p>
+      <h2 id="gTipT"></h2>
+      <p id="gTipX"></p>
+      <div class="gnav">
+        <div class="gdots" aria-hidden="true"></div>
+        <button class="gskip" id="gTipSkip" type="button">閉じる</button>
+        <button class="btn" id="gTipPrev" type="button">前へ</button>
+        <button class="btn primary" id="gTipNext" type="button">次へ</button>
+      </div>
+    </div>
+  </div>
   <div id="toast" hidden role="status"></div>
   <button id="tourStop" type="button" hidden>止める</button>
   <div id="tourSpd" hidden><button id="tourSpdB" type="button" aria-expanded="false">速さ</button><input id="tourSpdR" type="range" min="1" max="8" step="0.5" value="3" aria-label="移動の速さ"><output id="tourSpdV">3×</output></div>
@@ -2216,6 +2311,7 @@ draw();
   Promise.all(jobs).then(schedule,schedule);
   if(document.fonts.addEventListener) document.fonts.addEventListener('loadingdone',schedule);
 })();
+  try{window.dispatchEvent(new Event('gvready'));}catch(_){}
 };
 (function(){
 var ld=document.getElementById('gvLoading');
@@ -2235,6 +2331,79 @@ window.__dp.then(function(d){window.D=d;window.__geneBoot();if(ld)ld.remove();},
   tg('dockTg','dock-off','▼','▲');
 })();
 
+
+(function(){   /* 初めての人への案内（型 第6章）：初回だけ自動で出し、以後は「？」で出す。
+     前半はカード、後半は画面を暗くして本物のボタンを光らせ、矢印で指す */
+  var g=document.getElementById('guide'),w=document.getElementById('gSpotWrap');if(!g||!w)return;
+  var spot=document.getElementById('gSpot'),tip=document.getElementById('gTip'),arrow=document.getElementById('gArrow');
+  var pages=g.querySelectorAll('.gpage');
+  var SP=[
+    {sel:'.search',t:'ここで名前を探せます',x:'名前の一部を入れると候補が出ます。選ぶと、その人のところへ移って説明と出典が開きます（例：「頼朝」「信長」「12」）。'},
+    {sel:'#relBtn',t:'2人のつながりを調べる',x:'ここを押して2人を選ぶと、親子・夫婦の線を最短でたどって、どうつながっているかを示します。'},
+    {sel:'#viewBtn',t:'凡例と表示',x:'線や枠の意味（凡例）、全体を見る、家ごとに光らせる、はここにあります。'},
+    {sel:'#helpBtn',t:'案内はいつでもここから',x:'この案内は「？」を押すと、何度でも見直せます。'}
+  ];
+  var N=pages.length+SP.length,cur=0,last=null,KEY='amaterion.guideSeen';
+  function seen(){try{return localStorage.getItem(KEY)==='1';}catch(_){return false;}}
+  function mark(){try{localStorage.setItem(KEY,'1');}catch(_){}}
+  function dots(){var h='';for(var i=0;i<N;i++)h+='<i class="'+(i===cur?'on':'')+'"></i>';
+    var d=document.querySelectorAll('#guide .gdots,#gTip .gdots');for(var j=0;j<d.length;j++)d[j].innerHTML=h;}
+  function place(){
+    if(cur<pages.length)return;
+    var st=SP[cur-pages.length],el=document.querySelector(st.sel);if(!el)return;
+    var r=el.getBoundingClientRect(),pad=6,vw=window.innerWidth,vh=window.innerHeight;
+    var x0=r.left-pad,y0=r.top-pad,x1=r.right+pad,y1=r.bottom+pad;
+    document.getElementById('gDimP').setAttribute('d','M0 0H'+vw+'V'+vh+'H0Z M'+x0+' '+y0+'H'+x1+'V'+y1+'H'+x0+'Z');
+    spot.style.left=(r.left-pad)+'px';spot.style.top=(r.top-pad)+'px';spot.style.width=(r.width+pad*2)+'px';spot.style.height=(r.height+pad*2)+'px';
+    var tw=tip.offsetWidth,th=tip.offsetHeight,below=r.bottom+pad+18+th<vh-8;
+    var top=below?r.bottom+pad+18:r.top-pad-18-th;top=Math.max(8,Math.min(top,vh-th-8));
+    var cx=r.left+r.width/2,left=Math.max(12,Math.min(cx-tw/2,vw-tw-12));
+    tip.style.top=top+'px';tip.style.left=left+'px';
+    arrow.className=below?'up':'down';arrow.style.left=Math.max(10,Math.min(cx-left-11,tw-32))+'px';
+  }
+  function visible(sel){var el=document.querySelector(sel);if(!el)return false;var r=el.getBoundingClientRect();return r.width>0&&r.height>0;}
+  function show(n){
+    var d=n>=cur?1:-1;n=Math.max(0,Math.min(N-1,n));
+    document.body.classList.remove('head-off','dock-off');   /* 隠していた検索欄・ボタン列を出す */
+    while(n>=pages.length&&n<N&&!visible(SP[n-pages.length].sel))n+=d;   /* 見えないボタンは飛ばす */
+    if(n>=N)return close();
+    cur=Math.max(0,n);dots();
+    if(cur<pages.length){
+      w.hidden=true;g.hidden=false;
+      for(var i=0;i<pages.length;i++)pages[i].hidden=i!==cur;
+      document.getElementById('gStep').textContent=(cur+1)+' / '+N;
+      document.getElementById('gPrev').hidden=cur===0;
+      document.getElementById('gNext').focus();
+    }else{
+      var st=SP[cur-pages.length];
+      g.hidden=true;w.hidden=false;
+      document.getElementById('gTipStep').textContent=(cur+1)+' / '+N;
+      document.getElementById('gTipT').textContent=st.t;document.getElementById('gTipX').textContent=st.x;
+      document.getElementById('gTipNext').textContent=cur===N-1?'はじめる':'次へ';
+      place();document.getElementById('gTipNext').focus();
+    }
+  }
+  function count(){
+    try{var P=window.D&&window.D.P;if(!P)return;var n=0;for(var i=0;i<P.length;i++)if(P[i][5])n++;
+      document.getElementById('gCount').textContent=n.toLocaleString('ja-JP');}catch(_){}
+  }
+  function open(){last=document.activeElement;mark();count();show(0);}
+  function close(){g.hidden=true;w.hidden=true;if(last&&last.focus&&last!==document.body){try{last.focus();}catch(_){}}}
+  function next(){if(cur===N-1)close();else show(cur+1);}
+  function prev(){show(cur-1);}
+  document.getElementById('helpBtn').addEventListener('click',open);
+  ['gClose','gSkip','gTipSkip'].forEach(function(id){document.getElementById(id).addEventListener('click',close);});
+  document.getElementById('gPrev').addEventListener('click',prev);document.getElementById('gTipPrev').addEventListener('click',prev);
+  document.getElementById('gNext').addEventListener('click',next);document.getElementById('gTipNext').addEventListener('click',next);
+  g.addEventListener('click',function(e){if(e.target===g)close();});
+  [g,w].forEach(function(el){el.addEventListener('keydown',function(e){
+    if(e.key==='Escape'){e.stopPropagation();close();}
+    else if(e.key==='ArrowRight')next();else if(e.key==='ArrowLeft')prev();
+  });});
+  window.addEventListener('resize',place);
+  window.addEventListener('gvready',count);
+  if(!seen())open();
+})();
 </script>
 
 </body></html>
