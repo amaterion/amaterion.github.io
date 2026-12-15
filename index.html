@@ -44,6 +44,9 @@ html,body{height:100%}
 html{box-sizing:border-box}
 *,*::before,*::after{box-sizing:inherit}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);overflow:hidden}
+/* 長押しで画面全体が選択されて青くならないように。読む欄の文字だけは選べる */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#panel,#legend,#rOut,#rKinBox,#srcl,#kinBody,#guide,#tourCap,#toast,input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 #stage{position:relative;width:100%;height:100%;overflow:hidden}
 #cv{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline:none}
 #cv:active{cursor:grabbing}
@@ -402,12 +405,12 @@ body.touring #tourCap{bottom:52px}
             <li><span class="sw"><span class="ln" style="border-top-color:var(--marr)"></span></span><span>金茶色の二重線は夫婦です。夫の横から妻へ引きます。</span></li>
       <li><span class="sw"><span class="ln" style="border-top-width:1px;opacity:.5"></span></span><span>点線は50年ごとの年代で、左端に年号を添えています（実線の実家への線とは別です）。枠の上端がその人物の年代の目安です。</span></li>
       <li><span class="sw"><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><path d="M0 12H10A5 5 0 0 1 20 12H30" fill="none" stroke="currentColor" stroke-width="2"/></svg></span><span>線が交差するところでは、横線が上向きの半円で縦線をまたぎます。半円の線は、またいだ線とはつながっていません。</span></li>
+      <li><span class="sw"><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><path d="M0 8H6M6 3V13M24 3V13M24 8H30" fill="none" stroke="currentColor" stroke-width="2"/><rect x="10" y="3" width="10" height="10" rx="5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></span><span>線の端に短い棒があるところは、線がその枠の下をくぐって向こうへ続いています（その枠の人とはつながっていません）。</span></li>
       <li><span class="sw"><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><path d="M0 8H30" fill="none" stroke="var(--alt)" stroke-width="2" stroke-dasharray="6 4"/></svg></span><span data-i18n="leg_alt">紫の点線は、同じ格の史料どうしで説が分かれる親子関係（<b>異説</b>）です。考えられる親それぞれに引いています。血縁の線とは別で、続柄には使いません。詳しくは人物の「照合メモ」の「異説」を見てください。</span></li>
       <li><span class="sw"><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><path d="M0 8H30" fill="none" stroke="var(--adopt)" stroke-width="1.4" stroke-dasharray="3 4"/></svg></span><span data-i18n="leg_adopt">淡い灰紫の細い点線は<b>養子縁組</b>です（養父・養母から養子へ）。血縁の線ではないので目立たせず、続柄には使いません。</span></li>
       <li><span class="sw"><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><path d="M0 8H30" fill="none" stroke="var(--red)" stroke-width="2" stroke-dasharray="6 4"/></svg></span><span>赤い点線は、続柄の経路が「分身」をまたぐときだけ現れ、分身と実家の父の本体を結びます（同じ人物の対応）。</span></li>
-      <li><span class="sw"><span class="cap" style="width:26px;height:18px;border-radius:2px;border:0;background:var(--note)"></span></span><span>灰色の表は、母親が分からない子をまとめたものです。父から表へ線が下ります。</span></li>
       <li><span class="sw"><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><circle cx="15" cy="8" r="3.8" fill="var(--accent)"/></svg></span><span>枠の上の青い点は、この人から親へ伸びる線を、ふだんは隠している印です。枠を押すと線が出ます。</span></li>
-      <li><span class="sw"><span class="ln" style="transform:rotate(90deg)"></span></span><span>印のない線は、母から子へ下ります。母が不明のときや、母がこの図に載っていないときは父から下ります。</span></li>
+      <li><span class="sw"><span class="ln" style="transform:rotate(90deg)"></span></span><span>印のない線は、母から子へ下ります。母が分からないときは、父ごとの「母不明」の点線の札から下ります。</span></li>
     </ul>
     <p class="legend-note">同じ人物は図の中に1か所だけ描いています。年代は、天皇の生年を各天皇のWikipediaにある生年（初期は『日本書紀』にもとづく伝統的な年代）で置き、そのほかの人物は親子関係から推定した目安です。妻は夫より少し下に置いています。記録の少ない初期の年代は、史実として確かなものではありません。</p>
   </aside>
@@ -546,7 +549,6 @@ body.touring #tourCap{bottom:52px}
 window.LANG=(function(){var v;try{v=new URLSearchParams(location.search).get('lang');if(v==='en'||v==='ja')return v;}catch(e){}
   try{v=localStorage.getItem('amaterion.lang');if(v==='en'||v==='ja')return v;}catch(e){}
   var l=(navigator.languages&&navigator.languages[0])||navigator.language||'ja';return /^ja/i.test(l)?'ja':'en';})();
-if(window.LANG==='en')document.title='Amaterion';
 document.documentElement.lang=window.LANG;
 window.I18N=null;
 /* 画面の言葉：日本語の文をそのまま鍵にして、英語のときは i18n_en.json の訳を返す。{0}{1}… は差し込み */
@@ -647,7 +649,9 @@ var CBY=P.map(function(){return [];});
 CH.forEach(function(c){CBY[c[6]].push(c);});
 
 var PMK={1633:1,1666:1,1687:1,1679:1,1715:1,1712:1,1732:1,1738:1,2845:1,1731:1,1733:1};
+var PKL={1744:1,1749:1,1750:1,1754:1,1721:1,1722:1,1727:1,1742:1,1752:1,2859:1,2861:1,1719:1,1720:1,1725:1};   // 現行典範で皇族を離れた皇女と、その夫（型 第7章）。肩書きは付けない
 function role(pe){
+  if(PKL[pe]) return '';
   var p=P[firstPill(pe)];
   if(p[4]===1&&isNorth(pe)) return T('北朝の天皇 北朝第{0}代',[ordn(NB[pe])]);
   if(p[4]===1&&NB[pe]===6) return T('天皇 第{0}代（北朝第6代）',[ordn(p[6])]);
@@ -864,25 +868,6 @@ function draw(){
   ctx.fillStyle=C.note2||C.ink;ctx.globalAlpha=0.75;ctx.font='600 '+(11.5/k)+'px '+FB;ctx.textAlign='left';ctx.textBaseline='bottom';
   for(i=0;i<bands.length;i++){var by1=bands[i][1];if(by1<vy0||by1>vy1+14/k) continue;ctx.fillText(yearLabel(bands[i][0]),vx0+m+6/k,by1-3/k);}
   ctx.globalAlpha=1;
-
-  /* 今後つなげる氏族用の予約スペース */
-  ctx.save();ctx.setLineDash([10/k,7/k]);ctx.lineWidth=Math.max(1.2,1.5/k);ctx.strokeStyle=C.band;ctx.fillStyle=C.note;
-  ctx.globalAlpha=0.35;
-  for(j=0;j<D.V.length;j++){var v=D.V[j];if(v[0]+v[2]<vx0||v[0]>vx1||v[1]+v[3]<vy0||v[1]>vy1) continue;ctx.fillRect(v[0],v[1],v[2],v[3]);}
-  ctx.globalAlpha=1;
-  for(j=0;j<D.V.length;j++){var v=D.V[j];if(v[0]+v[2]<vx0||v[0]>vx1||v[1]+v[3]<vy0||v[1]>vy1) continue;
-    ctx.strokeRect(v[0],v[1],v[2],v[3]);
-    ctx.setLineDash([]);ctx.fillStyle=C.text[1];ctx.font=Math.min(60,14/k)+'px sans-serif';ctx.textBaseline='top';ctx.fillText(v[4],v[0]+12,v[1]+10);
-    ctx.setLineDash([10/k,7/k]);ctx.fillStyle=C.note;}
-  ctx.restore();
-
-  /* 「母親不明」の表 */
-  [D.box].concat(D.boxes||[]).forEach(function(b){
-  if(!(b[0]+b[2]<vx0||b[0]>vx1||b[1]+b[3]<vy0||b[1]>vy1)){
-    ctx.globalAlpha=active?0.55:1;
-    ctx.fillStyle=C.note;ctx.fillRect(b[0],b[1],b[2],b[3]);
-    ctx.globalAlpha=1;
-  }});
 
   /* 線 */
   ctx.lineJoin='miter';ctx.lineCap='butt';ctx.setLineDash([]);
@@ -1596,7 +1581,7 @@ function showResults(){
     var s=document.createElement('span');s.textContent=label(pe);
     (function(){var mm=M[pe],tt=kana(q.value.trim().replace(/[\s　]+/g,''));if(!mm||!tt||kana(P[pe][5]).indexOf(tt)>=0)return;for(var z=0;z<mm[2].length;z++){var a=mm[2][z].replace(/\(.*?\)/g,'');if(kana(a+'|'+aly(mm[2][z])).indexOf(tt)>=0){s.textContent+=T('（別名：{0}）',[a]);break;}}})();
     var t=document.createElement('span');t.className='tag';t.textContent=role(pe);
-    b.appendChild(s);b.appendChild(t);
+    b.appendChild(s);if(t.textContent)b.appendChild(t);
     b.addEventListener('click',function(){pick(pe);});
     li.appendChild(b);res.appendChild(li);
   });
