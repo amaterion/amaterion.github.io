@@ -348,6 +348,8 @@ body.touring #tourCap{bottom:52px}
 #gArrow.up{top:-22px;border-bottom-color:var(--paper)}
 #gArrow.down{bottom:-22px;border-top-color:var(--paper)}
 @media (max-width:640px){#guide{align-items:flex-end;padding:8px}#guide .gcard{width:100%;padding:1rem 1rem .9rem}}
+.rsteps{list-style:none;margin:.4rem 0;padding:0}.rsteps li{display:flex;align-items:baseline;gap:.6rem;padding:.15rem 0}
+.rsteps .rw{flex:0 0 2.6em;text-align:right;font-size:.8em;color:var(--ink2)}
 </style>
 </head>
 <body>
@@ -777,6 +779,22 @@ function mixCol(c,bg,t){
   var r=Math.round(b[0]+(a[0]-b[0])*t),g=Math.round(b[1]+(a[1]-b[1])*t),bl=Math.round(b[2]+(a[2]-b[2])*t);
   return MIXC[key]='rgb('+r+','+g+','+bl+')';
 }
+/* 図の線は縦か横だけなので、細長い四角として塗る（線として引くよりずっと速い） */
+function farLine(b,p,w,col){
+  var key=col+'|'+w.toFixed(1),o=b[key]||(b[key]={w:w,c:col,l:[]});o.l.push(p);
+}
+function farFlush(b){
+  for(var key in b){var o=b[key],w=o.w,h=w/2;ctx.fillStyle=o.c;
+    for(var i=0;i<o.l.length;i++){var p=o.l[i];
+      for(var q=2;q<p.length;q+=2){var x1=p[q-2],y1=p[q-1],x2=p[q],y2=p[q+1];
+        ctx.fillRect(Math.min(x1,x2)-h,Math.min(y1,y2)-h,Math.abs(x2-x1)+w,Math.abs(y2-y1)+w);}}}
+}
+function farBox(b,p,al){var key=p[4]+'|'+al;(b[key]||(b[key]={k:p[4],a:al,l:[]})).l.push(p);}
+function farBoxes(b,C,m){
+  for(var key in b){var o=b[key],i,p;ctx.globalAlpha=o.a;ctx.fillStyle=C.paper;ctx.strokeStyle=C.kind[o.k];
+    ctx.lineWidth=Math.max(o.k===1||o.k===2?5:(o.k===3?1.1:2),m);ctx.lineJoin='miter';
+    for(i=0;i<o.l.length;i++){p=o.l[i];ctx.fillRect(p[0],p[1],p[2]-p[0],p[3]-p[1]);ctx.strokeRect(p[0],p[1],p[2]-p[0],p[3]-p[1]);}}
+}
 function strokeLine(pts,w,col,hops,dk){
   ctx.lineWidth=w;ctx.strokeStyle=col;
   ctx.beginPath();ctx.moveTo(pts[0],pts[1]);
@@ -857,7 +875,7 @@ function draw(){
   ctx.fillStyle=C.bg;ctx.fillRect(0,0,w,h);
   ctx.setTransform(dpr*k,0,0,dpr*k,dpr*ox,dpr*oy);
   var m=20,vx0=-ox/k-m,vx1=(w-ox)/k+m,vy0=-oy/k-m,vy1=(h-oy)/k+m;
-  var active=hl!==null||relL!==null,dim=active?0.28:1,minLw=1.15/k;
+  var active=hl!==null||relL!==null,dim=active?0.28:1,minLw=1.15/k,FAR=k<0.12,fb={};
   var i,j,c;
 
   /* 50年ごとの年代線 */
@@ -898,6 +916,7 @@ function draw(){
       if(fl&16)ctx.lineCap='round';
       if(l[0]===3&&k>=0.22&&!on){strokeLine(l[2],lw*3.3,col,hp,l[4]);strokeLine(l[2],lw*1.1,C.bg,hp,l[4]);}
       else if(l[0]===3&&k>=0.22){strokeLine(l[2],lw*2.6,col,hp,l[4]);strokeLine(l[2],lw*0.9,C.bg,hp,l[4]);}
+      else if(FAR&&!on&&l[0]!==4&&!(fl&4)&&!TNL[j]) farLine(fb,l[2],lw,col);
       else strokeLine(l[2],lw,col,hp,l[4]);
       if(TNL[j]){   /* 枠をくぐる線：枠の手前で線を止め、両端に短い棒（正本 第1章） */
         ctx.setLineDash([]);var tn=TNL[j],ew=(l[0]===3&&k>=0.22?lw*3.3:lw)+2,th=Math.max(5,lw*3.2);
@@ -911,6 +930,7 @@ function draw(){
       if(fl&16)ctx.lineCap='butt';
       if(l[0]===4||(fl&4)) ctx.setLineDash([]);
     }
+    farFlush(fb);fb={};
   }
   ctx.globalAlpha=1;
 
@@ -958,6 +978,7 @@ function draw(){
     var clLit=false;
     if(clanSet!==null){if(clanSet.has(i)) clLit=true; else ctx.globalAlpha=Math.min(ctx.globalAlpha,0.12);}
     var lw2=p[4]===1||p[4]===2?5:(p[4]===3?1.1:2);
+    if(FAR&&!p[11]&&!clLit&&!(active&&inHl)){farBox(fb,p,ctx.globalAlpha);continue;}
     if(!p[11]){ctx.beginPath();capsule(p[0],p[1],p[2],p[3]);
     ctx.fillStyle=C.paper;ctx.fill();
     ctx.lineWidth=Math.max(lw2,minLw);ctx.strokeStyle=C.kind[p[4]];if(p[4]===3)ctx.setLineDash([3,3]);ctx.stroke();ctx.setLineDash([]);}
@@ -988,6 +1009,7 @@ function draw(){
       }
     }
   }
+  farBoxes(fb,C,minLw);
   ctx.globalAlpha=1;
 
   /* 表の文字・注記 */
@@ -1043,13 +1065,14 @@ function freeCenter(){
 function animateTo(t){
   var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(reduce){ox=t.ox;oy=t.oy;k=t.k;schedule();return;}
-  var s={ox:ox,oy:oy,k:k},t0=performance.now();
+  var s={ox:ox,oy:oy,k:k},t0=performance.now(),pv=t0;
   (function step(now){
     var u=clamp((now-t0)/(t.dur||420),0,1),e=t.dur?(u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2):1-Math.pow(1-u,3);
     k=s.k*Math.pow(t.k/s.k,e);
     ox=s.ox+(t.ox-s.ox)*e;oy=s.oy+(t.oy-s.oy)*e;
-    draw();
-    if(u<1) requestAnimationFrame(step);else{ox=t.ox;oy=t.oy;k=t.k;draw();}
+    var d0=performance.now(),gap=d0-pv;pv=d0;
+    if(gap<120) draw();
+    if(u<1&&gap<120&&performance.now()-d0<60) requestAnimationFrame(step);else{ox=t.ox;oy=t.oy;k=t.k;draw();}
   })(t0);
 }
 function focusPill(i,zoom){
@@ -1819,90 +1842,98 @@ function hopRoute(A,B,via){
 }
 /* A から見た B の続柄: 最少の語数、同数なら経路が短いもの
    A 側と B 側から同時に、語が成り立ち得る人だけをたどって途中で出会わせる（全員を調べない） */
-var CAND={},CIN={},NBO={},NBI={};
-function warm(x){anc(x,0);anc(x,1);down(x);}
-function candOf(x){          /* x から見て語が成り立ち得る人 */
-  if(CAND[x]) return CAND[x];
-  warm(x);
-  var set=new Set();
-  down(x).forEach(function(d,p){set.add(p);});
-  anc(x,0).forEach(function(v,p){
-    set.add(p);
-    if(v.d<=5) down(p).forEach(function(d,q){if(d<=5) set.add(q);});
+/* 全員を調べると人数が増えたとき止まるので、少ない側から広げ、答えを良くできない相手は飛ばす。
+   途中で yield し、画面を止めずに続きを行う（2026-12-31） */
+var RELX={stop:!EN,steps:!EN,common:!EN};   /* 続柄の改良。false にすれば1つずつ外せる */
+var CN=new Int32Array(NP),CS=0,CMN=0;
+function relTrim(){          /* 祖先・子孫の控えがたまり過ぎたら捨てる（メモリ不足で落ちるのを防ぐ） */
+  if(++CMN<400) return;CMN=0;ANC=[{},{}];ANS=[{},{}];DWN={};
+}
+function candList(x,back){   /* x から見て（back なら x に対して）語が成り立ち得る人 */
+  var out=[],st=++CS,RKx=RK[x];
+  function add(p){if(CN[p]!==st){CN[p]=st;out.push(p);}}
+  var q=[x],i,j;add(x);
+  for(i=0;i<q.length;i++) RK[q[i]][2].forEach(function(c){if(CN[c]!==st){add(c);q.push(c);}});
+  var up=[x],us=new Set(up),near=[x],nd=new Map([[x,0]]);
+  for(i=0;i<up.length;i++) RK[up[i]][0].forEach(function(p){if(!us.has(p)){us.add(p);up.push(p);add(p);}});
+  for(i=0;i<near.length;i++){var d=nd.get(near[i]);if(d<5) RK[near[i]][0].forEach(function(p){if(!nd.has(p)){nd.set(p,d+1);near.push(p);}});}
+  /* 5代までの祖先の、5代までの子孫 */
+  near.forEach(function(p){
+    var cur=[p],seen=new Set(cur);
+    for(var g=0;g<5&&cur.length;g++){var nx=[];cur.forEach(function(u){RK[u][2].forEach(function(c){if(!seen.has(c)){seen.add(c);nx.push(c);add(c);}});});cur=nx;}
   });
-  Array.from(set).forEach(function(p){RK[p][1].forEach(function(sp){set.add(sp);});});
-  set.delete(x);
-  return CAND[x]=Array.from(set).sort(function(m,n){return m-n;});
-}
-function candIn(y){          /* y に対して語が成り立ち得る人（向きを逆にした候補） */
-  if(CIN[y]) return CIN[y];
-  var set=new Set(candOf(y));
-  RK[y][1].forEach(function(S){
-    set.add(S);
-    RK[S][0].forEach(function(p){set.add(p);RK[p][2].forEach(function(c){set.add(c);});});
-    RK[S][2].forEach(function(c){set.add(c);});
+  var n=out.length;for(i=0;i<n;i++) RK[out[i]][1].forEach(add);
+  if(back) RKx[1].forEach(function(S){
+    add(S);RK[S][0].forEach(function(p){add(p);RK[p][2].forEach(add);});RK[S][2].forEach(add);
   });
-  set.delete(y);
-  return CIN[y]=Array.from(set).sort(function(m,n){return m-n;});
+  return out;
 }
-function nbOut(x){           /* x から見た語（x→y）の一覧 */
-  if(NBO[x]) return NBO[x];
-  var cs=candOf(x),o=[];
-  for(var i=0;i<cs.length;i++){var sv=simple(x,cs[i]);if(sv) o.push([cs[i],sv]);}
-  return NBO[x]=o;
-}
-function nbIn(y){            /* y を相手にした語（x→y）の一覧 */
-  if(NBI[y]) return NBI[y];
-  warm(y);
-  var cs=candIn(y),o=[];
-  for(var i=0;i<cs.length;i++){var sv=simple(cs[i],y);if(sv) o.push([cs[i],sv]);}
-  return NBI[y]=o;
-}
-function relate(A,B){
-  if(A===B) return {same:true};
-  var F=new Map(),Bk=new Map(),fl=[A],bl=[B];
+function* relSearch(A,B){
+  var F=new Map(),Bk=new Map(),fl=[A],bl=[B],hf=0,hb=0,cnt=0;
   F.set(A,{h:0,w:0,prev:-1,t:'',via:-1});Bk.set(B,{h:0,w:0,next:-1,t:'',via:-1});
-  function better(o,nh,nw){return !o||nh<o.h||(nh===o.h&&nw<o.w);}
-  function stepF(){
-    var nx=[];
-    fl.forEach(function(x){
-      var fx=F.get(x);
-      nbOut(x).forEach(function(e){
-        var y=e[0],sv=e[1],nh=fx.h+1,nw=fx.w+sv.w,o=F.get(y);
-        var tie=o&&nh===o.h&&nw===o.w&&(fx.w<F.get(o.prev).w||(fx.w===F.get(o.prev).w&&x<o.prev));  /* 同じ長さなら、A に近い側を経由した経路を選ぶ */
-        if(better(o,nh,nw)||tie){if(!o||o.h!==nh) nx.push(y);F.set(y,{h:nh,w:nw,prev:x,t:sv.t,via:sv.via});}
-      });
-    });
-    fl=nx;
+  while(hf+hb<14&&fl.length&&bl.length){
+    /* 1. 次の1語で両側が出会うか。相手側の先端にいる人だけを調べる */
+    var fw=fl.length<=bl.length,from=fw?fl:bl,me=fw?F:Bk,ot=fw?Bk:F,oh=fw?hb:hf,best=null,i,j,cs,x,y,sv,o,w;
+    from.sort(function(a,b){return me.get(a).w-me.get(b).w||a-b;});
+    for(i=0;i<from.length;i++){
+      x=from[i];var wx=me.get(x).w;
+      if(best&&wx+1>best.w) break;
+      cs=candList(x,!fw);
+      for(j=0;j<cs.length;j++){
+        y=cs[j];o=ot.get(y);if(!o||o.h!==oh||y===x) continue;
+        if(best&&wx+o.w+1>best.w) continue;
+        sv=fw?simple(x,y):simple(y,x);relTrim();
+        if(!((++cnt)&63)) yield 0;
+        if(!sv) continue;
+        w=wx+o.w+sv.w;var a=fw?x:y,b=fw?y:x,fa=F.get(a).w;
+        if(!best||w<best.w||(w===best.w&&(fa<best.fa||(fa===best.fa&&(a<best.a||(a===best.a&&b<best.b)))))) best={w:w,fa:fa,a:a,b:b,sv:sv};
+      }
+      yield 0;
+    }
+    if(best){
+      var hops=[{from:best.a,to:best.b,t:best.sv.t,via:best.sv.via}],z=best.a,e;
+      while(z!==A){e=F.get(z);hops.unshift({from:e.prev,to:z,t:e.t,via:e.via});z=e.prev;}
+      z=best.b;while(z!==B){e=Bk.get(z);hops.push({from:z,to:e.next,t:e.t,via:e.via});z=e.next;}
+      return {hops:hops,w:best.w};
+    }
+    /* 2. 出会わなければ、先端の少ない側を1語ぶん広げる */
+    var nh=(fw?hf:hb)+1,nx=[];
+    for(i=0;i<from.length;i++){
+      x=from[i];wx=me.get(x).w;cs=candList(x,!fw);
+      for(j=0;j<cs.length;j++){
+        y=cs[j];if(y===x) continue;
+        o=me.get(y);if(o&&(o.h<nh||wx+1>=o.w)) continue;
+        sv=fw?simple(x,y):simple(y,x);relTrim();
+        if(!((++cnt)&63)) yield 0;
+        if(!sv||(o&&wx+sv.w>=o.w)) continue;
+        if(!o) nx.push(y);
+        me.set(y,fw?{h:nh,w:wx+sv.w,prev:x,t:sv.t,via:sv.via}:{h:nh,w:wx+sv.w,next:x,t:sv.t,via:sv.via});
+      }
+      yield 0;
+    }
+    if(fw){fl=nx;hf++;}else{bl=nx;hb++;}
   }
-  function stepB(){
-    var nx=[];
-    bl.forEach(function(y){
-      var by=Bk.get(y);
-      nbIn(y).forEach(function(e){
-        var x=e[0],sv=e[1],nh=by.h+1,nw=by.w+sv.w,o=Bk.get(x);
-        var fy=F.get(y),fo=o&&F.get(o.next),tie=o&&nh===o.h&&nw===o.w&&((fy?fy.w:1e9)<(fo?fo.w:1e9)||((fy?fy.w:1e9)===(fo?fo.w:1e9)&&y<o.next));
-        if(better(o,nh,nw)||tie){if(!o||o.h!==nh) nx.push(x);Bk.set(x,{h:nh,w:nw,next:y,t:sv.t,via:sv.via});}
-      });
-    });
-    bl=nx;
-  }
-  var meet=-1;
-  for(var D=1;D<=14&&meet<0;D++){
-    if(D%2) stepF();else stepB();
-    var bw=null,bf=0;
-    var small=F.size<Bk.size?F:Bk;
-    small.forEach(function(v,m){
-      var f=F.get(m),g=Bk.get(m);if(!f||!g||f.h+g.h!==D) return;
-      var w=f.w+g.w;if(bw===null||w<bw||(w===bw&&(f.w<bf||(f.w===bf&&m<meet)))){bw=w;bf=f.w;meet=m;}
-    });
-  }
-  if(meet<0) return null;
-  var hops=[],x=meet,f2=F.get(x);
-  while(x!==A){var q=F.get(x);hops.unshift({from:q.prev,to:x,t:q.t,via:q.via});x=q.prev;}
-  x=meet;
-  while(x!==B){var q2=Bk.get(x);hops.push({from:x,to:q2.next,t:q2.t,via:q2.via});x=q2.next;}
-  var route=[A];
+  return null;
+}
+/* その場で答えを出す。budget（ミリ秒）を超えたら、あきらめて null を返す */
+function relate(A,B,budget){
+  if(A===B) return {same:true};
+  var g=relSearch(A,B),t0=performance.now(),s;
+  do{s=g.next();if(!s.done&&budget&&performance.now()-t0>budget) return null;}while(!s.done);
+  return s.value?relRoute(A,s.value):null;
+}
+/* 画面を止めずに答えを出す。alive() が false になったらやめる */
+function relateLater(A,B,alive,done){
+  var g=relSearch(A,B);
+  (function go(){
+    if(!alive()) return;
+    var t0=performance.now(),s;
+    do{s=g.next();}while(!s.done&&performance.now()-t0<24);
+    if(s.done) done(s.value?relRoute(A,s.value):null);else setTimeout(go,0);
+  })();
+}
+function relRoute(A,res){
+  var hops=res.hops,route=[A];
   hops.forEach(function(h){var r=hopRoute(h.from,h.to,h.via);for(var i=1;i<r.length;i++) route.push(r[i]);});
   /* 父と子が札を通してつながっているときは、図の線をたどれるよう札を経路に戻す */
   for(var ri=1;ri<route.length;ri++){
@@ -2186,7 +2217,7 @@ function tourStep(){
   cap.querySelector('.tc-n').textContent=nameOf(pe);
   var sub;
   if(i===0) sub=T('出発（本人）');
-  else{var q=r.far?null:relate(relA,pe);sub=q&&q.hops?T('{0}から見て「{1}」',[nameOf(relA),chainOf(q.hops)]):T('{0}から{1}人目',[nameOf(relA),i]);}
+  else{var q=r.far?null:relate(relA,pe,120);sub=q&&q.hops?T('{0}から見て「{1}」',[nameOf(relA),chainOf(q.hops)]):T('{0}から{1}人目',[nameOf(relA),i]);}
   cap.querySelector('.tc-s').textContent=(i+1)+' / '+n+'　'+sub;
   var dur=tourTravel(route.slice(0,i),pe);
   tour.i++;
@@ -2213,7 +2244,7 @@ document.getElementById('tourStop').addEventListener('click',tourStart);   /* �
 
 function setKMode(m){
   if(KMODE===m) return;
-  KMODE=m;CAND={};CIN={};NBO={};NBI={};
+  KMODE=m;
   Array.prototype.forEach.call(document.querySelectorAll('#rMode .btn'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-m')===m?'true':'false');});
   setRel();
 }
@@ -2229,7 +2260,15 @@ function setRel(){
   if(relA===relB){var q=document.createElement('p');q.className='ans';q.textContent=T('同じ人物です。');out.appendChild(q);schedule();return;}
   var wp=document.createElement('p');wp.className='hint';wp.setAttribute('role','status');wp.textContent=T('調べています…（数十秒ほどかかる場合があります）');out.appendChild(wp);
   var tok=++relTok,ra=relA,rb=relB;
-  setTimeout(function(){ if(tok!==relTok||ra!==relA||rb!==relB) return; relFinish(); },60);
+  function alive(){return tok===relTok&&ra===relA&&rb===relB&&relOpen;}
+  if(RELX.stop){
+    wp.textContent='調べています…';
+    var t1=performance.now(),sb=document.createElement('button');sb.type='button';sb.className='btn';sb.textContent='やめる';sb.hidden=true;
+    sb.addEventListener('click',function(){relTok++;clearInterval(iv);wp.textContent='途中でやめました。';sb.remove();});
+    out.appendChild(sb);
+    var iv=setInterval(function(){if(!alive()){clearInterval(iv);return;}var n=Math.floor((performance.now()-t1)/1000);if(n>=1){sb.hidden=false;wp.textContent='調べています…（'+n+'秒）';}},500);
+  }
+  setTimeout(function(){relateLater(ra,rb,alive,relFinish);},60);
   return;
 }
 var relTok=0;
@@ -2244,9 +2283,9 @@ function farRoute(A,B){
   var route=[],x=B;while(x!==-1){route.unshift(x);x=prev.get(x);}
   return {hops:[],route:route,far:true};
 }
-function relFinish(){
+function relFinish(r){
   var out=document.getElementById('rOut');out.textContent='';
-  var r=relate(relA,relB),far=false;
+  var far=false;
   if(!r&&KMODE==='male'){
     var n0=document.createElement('p');n0.className='hint';n0.textContent=T('{0}と{1}は、父の線だけではつながりません（男系ではつながりません）。',[nameOf(relA),nameOf(relB)]);out.appendChild(n0);
     var bs=document.createElement('button');bs.type='button';bs.className='btn';bs.textContent=T('最短経路で調べる');bs.addEventListener('click',function(){setKMode('short');});out.appendChild(bs);
@@ -2270,7 +2309,17 @@ function relFinish(){
     note.textContent=T('{0}は、{1}から見て「{2}」にあたります。',[nameOf(relB),nameOf(relA),chain]);
     out.appendChild(note);
   }
+  if(RELX.common&&!far){
+    var ca=commonAnc(relA,relB);
+    if(ca&&ca.u>0&&ca.d>0){
+      var cp=document.createElement('p'),cb=document.createElement('button');cp.className='sub2';
+      cb.type='button';cb.className='pn';cb.textContent=nameOf(ca.p);cb.addEventListener('click',function(){focusPill(nearestPill(ca.p),clamp(k,0.6,1));});
+      cp.appendChild(document.createTextNode('血のつながりで一番近い共通の祖先：'));cp.appendChild(cb);
+      cp.appendChild(document.createTextNode('（'+nameOf(relA)+'の'+ca.u+'代前、'+nameOf(relB)+'の'+ca.d+'代前）'));out.appendChild(cp);
+    }
+  }
   function fillNames(el){
+    if(RELX.steps){el.appendChild(stepList(r.route,function(pe){focusPill(nearestPill(pe),clamp(k,0.6,1));}));return;}
     r.route.forEach(function(pe,i){
       if(i) el.appendChild(document.createTextNode('⇒'));
       var b=document.createElement('button');b.type='button';b.className='pn';b.textContent=nameOf(pe);
@@ -2284,10 +2333,40 @@ function relFinish(){
     pw=document.createElement('details');pw.className='path';
     var sm=document.createElement('summary');sm.textContent=T('たどった人物を表示（{0}人）',[r.route.length]);
     pw.appendChild(sm);var bx=document.createElement('div');fillNames(bx);pw.appendChild(bx);
-  }else{pw=document.createElement('p');pw.className='path';fillNames(pw);}
+  }else{pw=document.createElement(RELX.steps?'div':'p');pw.className='path';fillNames(pw);}
   out.appendChild(pw);
   var sh=routeShapes(r.route);relL=sh.lines;relP=sh.pills;
   fitRoute(r.route,sh);schedule();
+}
+/* たどった人物を、上から順に続柄つきで並べる（RELX.steps） */
+function stepWord(a,b){
+  if(R[a][1].indexOf(b)>=0) return G[b]===1?'妻':'夫';
+  if(R[a][0].indexOf(b)>=0) return G[b]===1?'母':'父';
+  if(R[b][0].indexOf(a)>=0) return G[b]===1?'娘':'息子';
+  return '';
+}
+function stepList(route,pick){
+  var ol=document.createElement('ol');ol.className='rsteps';
+  /* 母親不明の札は人物ではないので一覧では飛ばす */
+  route.filter(function(pe,i){return i===0||i===route.length-1||P[firstPill(pe)][4]!==3;}).forEach(function(pe,i,all){
+    var li=document.createElement('li'),b=document.createElement('button'),w=document.createElement('span');
+    w.className='rw';w.textContent=i?(stepWord(all[i-1],pe)||spouseless(all[i-1],pe)):'本人';
+    b.type='button';b.className='pn';b.textContent=nameOf(pe);b.title=T('この人のところへ移動');
+    b.addEventListener('click',function(){pick(pe);});
+    li.appendChild(w);li.appendChild(b);ol.appendChild(li);
+  });
+  return ol;
+}
+function spouseless(a,b){   /* 母親不明の札をはさんだ親子 */
+  if(RK[a][0].indexOf(b)>=0) return G[b]===1?'母':'父';
+  if(RK[b][0].indexOf(a)>=0) return G[b]===1?'娘':'息子';
+  return '';
+}
+/* 二人にいちばん近い共通の祖先（RELX.common） */
+function commonAnc(A,B){
+  var a=anc(A,0),b=anc(B,0),best=null;
+  a.forEach(function(v,p){var w=b.get(p);if(!w||P[firstPill(p)][4]===3) return;var s=v.d+w.d;if(!best||s<best.s||(s===best.s&&G[p]===0&&G[best.p]!==0)) best={p:p,s:s,u:v.d,d:w.d};});
+  return best;
 }
 var LBYE=null;
 function fitRoute(route,sh){
