@@ -594,9 +594,6 @@ window.LANG=(function(){var v;try{v=new URLSearchParams(location.search).get('la
   try{v=localStorage.getItem('amaterion.lang');if(v==='en'||v==='ja')return v;}catch(e){}
   var l=(navigator.languages&&navigator.languages[0])||navigator.language||'ja';return /^ja/i.test(l)?'ja':'en';})();
 document.documentElement.lang=window.LANG;
-/* 英語は前の公開版を en/ に置いてある（1万人版の英語名がまだ無いため） */
-window.TOEN=window.LANG==='en';
-if(window.TOEN) location.replace('en/'+location.search+location.hash);
 window.I18N=null;
 /* 画面の言葉：日本語の文をそのまま鍵にして、英語のときは i18n_en.json の訳を返す。{0}{1}… は差し込み */
 window.T=function(s,a){var r=s;if(window.LANG==='en'&&window.I18N){var v=window.I18N.t[s];if(v!==undefined)r=v;}
@@ -621,7 +618,7 @@ window.i18nDOM=function(root){
   Array.prototype.forEach.call(root.querySelectorAll('[placeholder],[aria-label],[title]'),function(el){['placeholder','aria-label','title'].forEach(function(a){var v=el.getAttribute(a);if(v&&t[v]!==undefined)el.setAttribute(a,t[v]);});});
 };
 /* 描画データ（約1MB）は gv/data.json（英語版は gv/en/data.json）に分け、読み込みが終わってから画面を組み立てる */
-window.__dp=window.TOEN?new Promise(function(){}):Promise.all([
+window.__dp=Promise.all([
   fetch(window.LANG==='en'?'gv/en/data.json':'gv/data.json').then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}),
   window.LANG==='en'?fetch('i18n_en.json').then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}):null
 ]).then(function(a){window.I18N=a[1];return a[0];});
@@ -2810,7 +2807,7 @@ select(START,!!(LANGST&&LANGST.panel));
       var st={pe:!panel.hidden&&sel>=0?sel:(best>=0?P[best][8]:-1),k:k,panel:!panel.hidden&&sel>=0,rel:relOpen&&(relA>=0||relB>=0)?[relA,relB]:null};
       try{localStorage.setItem('amaterion.lang',to);}catch(_){}
       try{sessionStorage.setItem('amaterion.langView',JSON.stringify(st));}catch(_){}
-      location.replace('en/?lang=en');
+      var u=new URL(location.href);u.searchParams.set('lang',to);location.replace(u.toString());
     });
   });
 })();
