@@ -1166,22 +1166,22 @@ function ovStep(){
   if(anim||job||ptrs.size||performance.now()-movedAt<300){ovLater(160);return;}
   var key=ovKey();
   if(!ov||!same(key,ov.key)){
-    var z=Math.min(0.05,Math.sqrt(7.5e6/(D.W*D.H))),c=ov?ov.c:document.createElement('canvas');
-    c.width=Math.ceil(D.W*z);c.height=Math.ceil(D.H*z);
-    ov={c:c,k:z,key:key,i:0,n:9};
+    var oy0=Math.min(0,edges().a[1]-60),z=Math.min(0.05,Math.sqrt(7.5e6/(D.W*(D.H-oy0)))),c=ov?ov.c:document.createElement('canvas');
+    c.width=Math.ceil(D.W*z);c.height=Math.ceil((D.H-oy0)*z);
+    ov={c:c,k:z,y:oy0,key:key,i:0,n:9};
   }
   if(ov.i>=ov.n*ov.n) return;
   var i=ov.i%ov.n,j=(ov.i-i)/ov.n,W=ov.c.width,H=ov.c.height,x0=Math.round(W*i/ov.n),y0=Math.round(H*j/ov.n);
-  paintTile(ov.c.getContext('2d'),{ox:0,oy:0,k:ov.k},1,x0,y0,Math.round(W*(i+1)/ov.n)-x0,Math.round(H*(j+1)/ov.n)-y0,0.5,true);
+  paintTile(ov.c.getContext('2d'),{ox:0,oy:-ov.y*ov.k,k:ov.k},1,x0,y0,Math.round(W*(i+1)/ov.n)-x0,Math.round(H*(j+1)/ov.n)-y0,0.5,true);
   ov.i++;ovLater(24);
 }
 function ovLater(ms){if(!ovT) ovT=setTimeout(ovStep,ms);}
 function drawOv(){
   if(!ov||!ov.i) return;
-  var s=k/ov.k,x0=clamp(-ox/s,0,ov.c.width),y0=clamp(-oy/s,0,ov.c.height),x1=clamp((cv.clientWidth-ox)/s,0,ov.c.width),y1=clamp((cv.clientHeight-oy)/s,0,ov.c.height);
+  var s=k/ov.k,oy1=oy+ov.y*k,x0=clamp(-ox/s,0,ov.c.width),y0=clamp(-oy1/s,0,ov.c.height),x1=clamp((cv.clientWidth-ox)/s,0,ov.c.width),y1=clamp((cv.clientHeight-oy1)/s,0,ov.c.height);
   if(x1-x0<0.5||y1-y0<0.5) return;
   ctx.globalAlpha=hl!==null||relL!==null?0.35:1;
-  ctx.drawImage(ov.c,x0,y0,x1-x0,y1-y0,(ox+x0*s)*dpr,(oy+y0*s)*dpr,(x1-x0)*s*dpr,(y1-y0)*s*dpr);
+  ctx.drawImage(ov.c,x0,y0,x1-x0,y1-y0,(ox+x0*s)*dpr,(oy1+y0*s)*dpr,(x1-x0)*s*dpr,(y1-y0)*s*dpr);
   ctx.globalAlpha=1;
 }
 function draw(){
@@ -1190,11 +1190,11 @@ function draw(){
   dpr=window.devicePixelRatio||1;
   var W=Math.round(w*dpr),H=Math.round(h*dpr);
   if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;last=null;snap=give(snap);prev=give(prev);dest=give(dest);if(job)job=give(job);}
-  /* 端の押し戻し：図のない空白が広がりはじめたら、すぐ図のほうへ戻す */
-  if(!anim&&!tour){
+  /* 端の押し戻し：指で動かしている間は押し返さず（dragBy で重くするだけ）、離してから静かに戻す */
+  if(!anim&&!tour&&!ptrs.size){
     var b=pushBack({ox:ox,oy:oy,k:k}),bx=b.ox-ox,by=b.oy-oy;
-    if(Math.abs(bx)>0.5||Math.abs(by)>0.5){ox+=bx*0.16;oy+=by*0.16;again=true;
-      if(fv){if(fv.x*bx<0)fv.x*=0.7;if(fv.y*by<0)fv.y*=0.7;}}
+    if(Math.abs(bx)>0.5||Math.abs(by)>0.5){ox+=bx*0.09;oy+=by*0.09;again=true;
+      if(fv){if(fv.x*bx<0)fv.x*=0.86;if(fv.y*by<0)fv.y*=0.86;}}
   }
   var v=version(),heavy=isHeavy(k),fade=CALM?0:FADE,cur={ox:ox,oy:oy,k:k};
   if(snap&&snap.v.g!==v.g) snap=give(snap);
@@ -1240,18 +1240,17 @@ function draw(){
 var EDGE=null,EB=100;
 function edges(){
   if(EDGE) return EDGE;
-  var ny=Math.ceil(D.H/EB)+2,nx=Math.ceil(D.W/EB)+2,r={x0:[],x1:[],y0:[],y1:[],a:[1e9,1e9,-1e9,-1e9]},i,q;
-  for(i=0;i<ny;i++){r.x0.push(1e9);r.x1.push(-1e9);}
-  for(i=0;i<nx;i++){r.y0.push(1e9);r.y1.push(-1e9);}
-  function put(a,b,c,d){
-    if(c<0||d<0) return;
-    for(q=clamp(Math.floor(b/EB),0,ny-1);q<=clamp(Math.floor(d/EB),0,ny-1);q++){if(a<r.x0[q])r.x0[q]=a;if(c>r.x1[q])r.x1[q]=c;}
-    for(q=clamp(Math.floor(a/EB),0,nx-1);q<=clamp(Math.floor(c/EB),0,nx-1);q++){if(b<r.y0[q])r.y0[q]=b;if(d>r.y1[q])r.y1[q]=d;}
-    r.a=[Math.min(r.a[0],a),Math.min(r.a[1],b),Math.max(r.a[2],c),Math.max(r.a[3],d)];
-  }
-  P.forEach(function(p){if(p[11]!==-1&&p[2]>p[0]) put(p[0],p[1],p[2],p[3]);});
+  var bx=[],r={x0:[],x1:[],y0:[],y1:[],a:[1e9,1e9,-1e9,-1e9]},q;
+  function add(a,b,c,d){bx.push([a,b,c,d]);r.a=[Math.min(r.a[0],a),Math.min(r.a[1],b),Math.max(r.a[2],c),Math.max(r.a[3],d)];}
+  P.forEach(function(p){if(p[11]!==-1&&p[2]>p[0]&&p[2]>=0) add(p[0],p[1],p[2],p[3]);});   /* 神代の人物は縦の位置がマイナスなので、縦では除かない */
   LN.forEach(function(l){if((l[5]|0)&9) return;var c=l[2]||[];
-    for(var z=2;z<c.length;z+=2) put(Math.min(c[z-2],c[z]),Math.min(c[z-1],c[z+1]),Math.max(c[z-2],c[z]),Math.max(c[z-1],c[z+1]));});
+    for(var z=2;z<c.length;z+=2) if(Math.max(c[z-2],c[z])>=0) add(Math.min(c[z-2],c[z]),Math.min(c[z-1],c[z+1]),Math.max(c[z-2],c[z]),Math.max(c[z-1],c[z+1]));});
+  r.ox=r.a[0];r.oy=r.a[1];
+  for(q=Math.floor((r.a[3]-r.oy)/EB);q>=0;q--){r.x0.push(1e9);r.x1.push(-1e9);}
+  for(q=Math.floor((r.a[2]-r.ox)/EB);q>=0;q--){r.y0.push(1e9);r.y1.push(-1e9);}
+  bx.forEach(function(e){
+    for(q=Math.floor((e[1]-r.oy)/EB);q<=Math.floor((e[3]-r.oy)/EB);q++){if(e[0]<r.x0[q])r.x0[q]=e[0];if(e[2]>r.x1[q])r.x1[q]=e[2];}
+    for(q=Math.floor((e[0]-r.ox)/EB);q<=Math.floor((e[2]-r.ox)/EB);q++){if(e[1]<r.y0[q])r.y0[q]=e[1];if(e[3]>r.y1[q])r.y1[q]=e[3];}});
   return EDGE=r;
 }
 /* 見出し・ボタン列・開いている欄に隠れない、図を見せる所 */
@@ -1263,6 +1262,8 @@ function viewBox(){
   if(!panel.hidden){if(nr) b.b=Math.min(b.b,panel.offsetTop-20);else b.r=Math.min(b.r,panel.offsetLeft-24);}
   if(!rl.hidden&&!rl.classList.contains('min')){if(nr) b.t=Math.max(b.t,rl.offsetTop+rl.offsetHeight+16);else b.r=Math.min(b.r,rl.offsetLeft-24);}
   b.t=Math.min(b.t,h*0.6);b.b=Math.max(b.b,b.t+h*0.15);
+  /* 端の人物を、見出しやボタンから離れた所まで持ってこられるだけの余裕 */
+  var gx=(b.r-b.l)*0.2,gy=(b.b-b.t)*0.18;b.l+=gx;b.r-=gx;b.t+=gy;b.b-=gy;
   return b;
 }
 function span(lo,hi,A,B){
@@ -1273,15 +1274,19 @@ function span(lo,hi,A,B){
 /* いちばん近い、空白の少ない位置を返す */
 function pushBack(v,vb){
   var b=vb||viewBox(),E=edges(),z=v.k;
-  function fix(o,s,lo,hi){   /* s[0]〜s[1] の端が lo・hi より内側へ入った分だけ戻す。図のほうが小さければ、真ん中のあたりへ寄せる */
+  function fix(o,s,lo,hi){   /* s[0]〜s[1] の端が lo・hi より内側へ入った分だけ戻す。どんな大きさでも少しは動かせる */
     var p=lo-s[0]*z,q=hi-s[1]*z;
-    if(p<=q){var c=(p+q)/2,g=Math.min((q-p)/2,(hi-lo)*0.18);p=c-g;q=c+g;return clamp(o,p,q)-o;}
-    return clamp(o,q,p)-o;}
+    var c=(p+q)/2,g=Math.max(Math.abs(q-p)/2,(hi-lo)*0.12);return clamp(o,c-g,c+g)-o;}
   var x=v.ox+fix(v.ox,[E.a[0],E.a[2]],b.l,b.r),y=v.oy+fix(v.oy,[E.a[1],E.a[3]],b.t,b.b);   /* まず図全体の四角 */
-  var rx=span((b.t-y)/z,(b.b-y)/z,E.x0,E.x1),ry=span((b.l-x)/z,(b.r-x)/z,E.y0,E.y1);
+  var rx=span((b.t-y)/z-E.oy,(b.b-y)/z-E.oy,E.x0,E.x1),ry=span((b.l-x)/z-E.ox,(b.r-x)/z-E.ox,E.y0,E.y1);
   var dx=rx?fix(x,rx,b.l,b.r):null,dy=ry?fix(y,ry,b.t,b.b):null;
   if(dx!==null&&dy!==null&&dx&&dy){if(Math.abs(dx)<=Math.abs(dy)) dy=0;else dx=0;}         /* 近いほうへ */
   return {ox:x+(dx||0),oy:y+(dy||0),k:z};
+}
+/* 指で動かす。端を越えたら、越えた分だけ重くなる */
+function dragBy(dx,dy){
+  var b=pushBack({ox:ox,oy:oy,k:k}),bx=b.ox-ox,by=b.oy-oy;
+  ox+=dx*bx<0?dx/(1+Math.abs(bx)/140):dx;oy+=dy*by<0?dy/(1+Math.abs(by)/140):dy;
 }
 function settle(t){
   var b=viewBox(),v={ox:t.ox,oy:t.oy,k:t.k};
@@ -1782,7 +1787,7 @@ cv.addEventListener('pointermove',function(e){
   var p=ptrs.get(e.pointerId);if(!p) return;
   var nx=e.offsetX,ny=e.offsetY;
   if(ptrs.size===1){
-    ox+=nx-p.x;oy+=ny-p.y;
+    dragBy(nx-p.x,ny-p.y);
     moved=Math.max(moved,Math.hypot(nx-startX,ny-startY));
     p.x=nx;p.y=ny;velAdd();moving();schedule();
   }else{
@@ -1843,6 +1848,7 @@ function up(e){
   if(ptrs.size===1&&pinch) pinchFling(pinch);
   if(ptrs.size<2) pinch=null;
   if(ptrs.size===0&&moved>5&&e.type==='pointerup') panFling();
+  schedule();
   if(ptrs.size===0&&moved<=5&&e.type==='pointerup'){
     var bi=hitBadge(e.offsetX,e.offsetY);
     var i=bi>=0?-2:hit(e.offsetX,e.offsetY);
