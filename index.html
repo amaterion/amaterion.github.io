@@ -1190,13 +1190,11 @@ function draw(){
   dpr=window.devicePixelRatio||1;
   var W=Math.round(w*dpr),H=Math.round(h*dpr);
   if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;last=null;snap=give(snap);prev=give(prev);dest=give(dest);if(job)job=give(job);}
-  /* 端の押し戻し：図の端が画面の真ん中を越えたら、元の範囲へ戻す */
-  if(D.W&&D.H&&!anim){
-    var hx=w/2,hy=h/2,lo,hi,rb=false;
-    if(D._top===undefined){var tp=1e18;P.forEach(function(q){if(q[11]!==-1&&q[2]>q[0]&&q[1]<tp)tp=q[1];});D._top=tp<1e18?tp:0;}
-    hi=hy-D._top*k;lo=hy-D.H*k;if(lo<=hi){var ty=clamp(oy,lo,hi);if(Math.abs(ty-oy)>0.5){oy+=(ty-oy)*0.16;rb=true;}else oy=ty;}
-    hi=hx;lo=hx-D.W*k;if(lo<=hi){var tx=clamp(ox,lo,hi);if(Math.abs(tx-ox)>0.5){ox+=(tx-ox)*0.16;rb=true;}else ox=tx;}
-    if(rb){again=true;if(fv){fv.x*=0.7;fv.y*=0.7;}}
+  /* 端の押し戻し：図のない空白が広がりはじめたら、すぐ図のほうへ戻す */
+  if(!anim&&!tour){
+    var b=pushBack({ox:ox,oy:oy,k:k}),bx=b.ox-ox,by=b.oy-oy;
+    if(Math.abs(bx)>0.5||Math.abs(by)>0.5){ox+=bx*0.16;oy+=by*0.16;again=true;
+      if(fv){if(fv.x*bx<0)fv.x*=0.7;if(fv.y*by<0)fv.y*=0.7;}}
   }
   var v=version(),heavy=isHeavy(k),fade=CALM?0:FADE,cur={ox:ox,oy:oy,k:k};
   if(snap&&snap.v.g!==v.g) snap=give(snap);
@@ -1237,6 +1235,59 @@ function draw(){
 }
 
 /* ---------- なめらかに動かす：視点 ---------- */
+/* 図のある範囲。横に切った帯ごとの左端と右端、縦に切った帯ごとの上端と下端を持つ。
+   図はでこぼこなので、全体の四角ではなく、いま見えているあたりの端で押し戻す */
+var EDGE=null,EB=100;
+function edges(){
+  if(EDGE) return EDGE;
+  var ny=Math.ceil(D.H/EB)+2,nx=Math.ceil(D.W/EB)+2,r={x0:[],x1:[],y0:[],y1:[],a:[1e9,1e9,-1e9,-1e9]},i,q;
+  for(i=0;i<ny;i++){r.x0.push(1e9);r.x1.push(-1e9);}
+  for(i=0;i<nx;i++){r.y0.push(1e9);r.y1.push(-1e9);}
+  function put(a,b,c,d){
+    if(c<0||d<0) return;
+    for(q=clamp(Math.floor(b/EB),0,ny-1);q<=clamp(Math.floor(d/EB),0,ny-1);q++){if(a<r.x0[q])r.x0[q]=a;if(c>r.x1[q])r.x1[q]=c;}
+    for(q=clamp(Math.floor(a/EB),0,nx-1);q<=clamp(Math.floor(c/EB),0,nx-1);q++){if(b<r.y0[q])r.y0[q]=b;if(d>r.y1[q])r.y1[q]=d;}
+    r.a=[Math.min(r.a[0],a),Math.min(r.a[1],b),Math.max(r.a[2],c),Math.max(r.a[3],d)];
+  }
+  P.forEach(function(p){if(p[11]!==-1&&p[2]>p[0]) put(p[0],p[1],p[2],p[3]);});
+  LN.forEach(function(l){if((l[5]|0)&9) return;var c=l[2]||[];
+    for(var z=2;z<c.length;z+=2) put(Math.min(c[z-2],c[z]),Math.min(c[z-1],c[z+1]),Math.max(c[z-2],c[z]),Math.max(c[z-1],c[z+1]));});
+  return EDGE=r;
+}
+/* 見出し・ボタン列・開いている欄に隠れない、図を見せる所 */
+function viewBox(){
+  var w=cv.clientWidth,h=cv.clientHeight,m=clamp(w*0.09,28,80),b={l:m,t:m,r:w-m,b:h-m},nr=isNarrow();
+  var hd=document.querySelector('.head'),dk=document.querySelector('.dock'),rl=document.getElementById('rel');
+  var side=!panel.hidden||(!rl.hidden&&!rl.classList.contains('min'));
+  if(nr?!side:true){b.t=Math.max(b.t,hd.offsetTop+hd.offsetHeight+16);if(dk.offsetHeight) b.b=Math.min(b.b,dk.offsetTop-16);}
+  if(!panel.hidden){if(nr) b.b=Math.min(b.b,panel.offsetTop-20);else b.r=Math.min(b.r,panel.offsetLeft-24);}
+  if(!rl.hidden&&!rl.classList.contains('min')){if(nr) b.t=Math.max(b.t,rl.offsetTop+rl.offsetHeight+16);else b.r=Math.min(b.r,rl.offsetLeft-24);}
+  b.t=Math.min(b.t,h*0.6);b.b=Math.max(b.b,b.t+h*0.15);
+  return b;
+}
+function span(lo,hi,A,B){
+  var a=1e9,b=-1e9,n=A.length;
+  for(var i=clamp(Math.floor(lo/EB),0,n-1),e=clamp(Math.floor(hi/EB),0,n-1);i<=e;i++){if(A[i]<a)a=A[i];if(B[i]>b)b=B[i];}
+  return b>=a?[a,b]:null;
+}
+/* いちばん近い、空白の少ない位置を返す */
+function pushBack(v,vb){
+  var b=vb||viewBox(),E=edges(),z=v.k;
+  function fix(o,s,lo,hi){   /* s[0]〜s[1] の端が lo・hi より内側へ入った分だけ戻す。図のほうが小さければ、真ん中のあたりへ寄せる */
+    var p=lo-s[0]*z,q=hi-s[1]*z;
+    if(p<=q){var c=(p+q)/2,g=Math.min((q-p)/2,(hi-lo)*0.18);p=c-g;q=c+g;return clamp(o,p,q)-o;}
+    return clamp(o,q,p)-o;}
+  var x=v.ox+fix(v.ox,[E.a[0],E.a[2]],b.l,b.r),y=v.oy+fix(v.oy,[E.a[1],E.a[3]],b.t,b.b);   /* まず図全体の四角 */
+  var rx=span((b.t-y)/z,(b.b-y)/z,E.x0,E.x1),ry=span((b.l-x)/z,(b.r-x)/z,E.y0,E.y1);
+  var dx=rx?fix(x,rx,b.l,b.r):null,dy=ry?fix(y,ry,b.t,b.b):null;
+  if(dx!==null&&dy!==null&&dx&&dy){if(Math.abs(dx)<=Math.abs(dy)) dy=0;else dx=0;}         /* 近いほうへ */
+  return {ox:x+(dx||0),oy:y+(dy||0),k:z};
+}
+function settle(t){
+  var b=viewBox(),v={ox:t.ox,oy:t.oy,k:t.k};
+  for(var i=0;i<12;i++){var n=pushBack(v,b),d=Math.abs(n.ox-v.ox)+Math.abs(n.oy-v.oy);v=n;if(d<0.5) break;}
+  v.dur=t.dur;return v;
+}
 var anim=null,fv=null,zg=null,pg=null,VS=[],tickId=0,tickAt=0;
 function camStop(){anim=null;fv=zg=pg=null;dest=give(dest);if(job&&job.dest)job=give(job);}
 function camTick(){
@@ -1287,6 +1338,7 @@ function panGlide(x,y){
 /* 目的地へ飛ぶ。遠いときは、いったん引いて全体を見せてから近づく（van Wijk & Nuij の経路） */
 function animateTo(t){
   camStop();
+  if(!tour) t=settle(t);            /* 着いてから押し戻されないよう、先に行き先を整える */
   if(CALM){ox=t.ox;oy=t.oy;k=t.k;schedule();return;}
   var w=cv.clientWidth,h=cv.clientHeight,fc={x:w/2,y:h/2},at,S,dur;
   if(t.dur){
